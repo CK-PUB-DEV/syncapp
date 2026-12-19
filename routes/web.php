@@ -73,6 +73,11 @@ Route::get('/sync/tablecloud/update/delete', 'SuperAdminController\SuperAdminCon
 
 
 Route::get('/time', 'SuperAdminController\SuperAdminController@time')->name('time');
+
+// Cloud sync calls with the shared key added on the server (only when FNS_SYNC_KEY is set in .env; see config/synckey.php).
+Route::match(['get', 'post'], '/cloud-proxy/{path}', 'CloudSyncProxyController@forward')
+    ->where('path', '(synchornization|monitoring|financesync)(/.*)?')
+    ->name('cloud_sync_proxy');
 Auth::routes();
 
 
