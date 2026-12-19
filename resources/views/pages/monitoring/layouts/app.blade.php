@@ -50,6 +50,31 @@
 				})
 			})
 		  </script>
+		@if(config('synckey.key'))
+		{{-- FNS_SYNC_KEY is set: send the cloud sync calls through /cloud-proxy, which adds the key on the server. --}}
+		<script>
+			(function () {
+				var cloud = @json(rtrim((string) optional(DB::table('setup')->where('deleted', 0)->first())->cloudurl, '/'));
+				var token = $('meta[name="csrf-token"]').attr('content');
+				window.syncProxyUrl = function (url) {
+					url = String(url || '');
+					if (!cloud || url.indexOf(cloud + '/') !== 0) {
+						return null;
+					}
+					var rest = url.substring(cloud.length + 1).replace(/^\/+/, '');
+					return /^(synchornization|monitoring|financesync)(\/|\?|$)/.test(rest) ? '/cloud-proxy/' + rest : null;
+				};
+				$.ajaxPrefilter(function (options) {
+					var proxied = window.syncProxyUrl(options.url);
+					if (proxied) {
+						options.url = proxied;
+						options.crossDomain = false;
+						options.headers = $.extend({}, options.headers, {'X-CSRF-TOKEN': token});
+					}
+				});
+			})();
+		</script>
+		@endif
 	 	  @yield('footerjavascript')
     </body>
 </html>
